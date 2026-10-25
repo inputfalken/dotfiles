@@ -11,7 +11,7 @@ Windows dotfiles. Each config is linked from its expected location into this rep
 | `git/.gitconfig` | Symlink | `~\` |
 | `git/.gitignore_global` | Symlink | `~\.config\git\ignore` |
 | `terminal/settings.json` | Symlink | `~\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json` |
-| `agents/AGENTS.md` | Symlink | `~\AGENTS.md` |
+| `agents/AGENTS.md` | Symlink | `~\AGENTS.md`, `~\.codex\AGENTS.md` |
 | `agents/CLAUDE.md` | Symlink | `~\.claude\CLAUDE.md` |
 | `jetBrains/riderSettings.jar` | Import | Rider settings (File > Manage IDE Settings > Import Settings) |
 | `jetBrains/.ideavimrc` | Symlink | `~\.ideavimrc` |
@@ -36,6 +36,7 @@ Kept out of the repository:
 
 - `~\.gitconfig.local`: git `[user]` and other per-machine settings.
 - `profile.local.ps1` next to `$PROFILE`: per-machine PowerShell additions.
+- `~\AGENTS.local.md`: per-machine agent rules, loaded by `agents/AGENTS.md`.
 
 ## Dependencies
 
