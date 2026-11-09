@@ -12,10 +12,11 @@
 - **Immutability:** Prefer immutable. Mutable class-level names: `MutablePerson` vs `Person`; method variables exempt.
 - **Efficiency:** No redundant DB calls. Apply simple performance gains requiring minimal edits.
 - **Early return:** Always error-first.
+- **Comments:** Code = docs. Comment only what code can't express (e.g. concurrency, workarounds, vendor constraints): why it looks so, 1 line on call/statement needing it, never on type declaration, plus optional verified source line (docs/issue/PR link or measurement). Added/changed numeric bounds/defaults: always why + source; ask if unknown. No restating code/domain logic. Keep existing.
+- **Doc comments:** Public contracts only. Intent/expectations (ranges, defaults, guarantees, failures) in 1-2 lines; no internals.
 
 ## C#
 - **Research:** For native MS tech (C#/F#/ASP.NET Core/Microsoft.Extensions/NuGet/EF/dotnet), use `microsoft_docs_search`, `microsoft_docs_fetch`, `microsoft_code_sample_search` for narrow official research.
-- **Comments:** Keep existing; add only non-obvious why (e.g. upstream bug/PR link). No explanatory/restating comments.
 - **Scope:** No rename spread into EF/DB-scaffolded names/generated files/unrelated modules. No tests/loggers/helper scripts unless asked. Further propagation: stop, list extra files, get approval before editing.
 - **Naming:** Standard .NET/BCL first; no invented verbs for consistency. Search solution before new type/verb prefixes; avoid collisions.
 - **Files:** UTF-8 without BOM; preserve line endings. Prefer Write/Edit tools over shell heredocs (regex/connection-string corruption).
