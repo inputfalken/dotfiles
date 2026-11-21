@@ -1,18 +1,19 @@
 ## Workflow
 - Code/comments/app content: English only. Browser: prefer Google Chrome.
 - **Commits/PRs:** No AI attribution, `Co-Authored-By`, "Generated with", or agent author. One logical change each. Commit/amend/fold/squash/force-push only on request; `commit` = local. Push only on `push`/`commit and push`.
-- **Diff/reviews:** Diff = current branch vs main/named base; reviews/sweeps/questions stay within. Number findings; list remaining after partial fixes. "Fix the nits": all nits, no new comments.
-- **External text:** PRs/stories/bugs/work-item comments/teammate notes: brief intent/behavior; no code details/payloads/hashes/line numbers/paths. Link sources/related items; give merge order. Detail only on request.
+- **Diff/reviews:** Diff = current branch vs main/named base; reviews/sweeps/questions stay within. Number findings/risks/alternatives; end each fix round with the open ones. "Fix the nits": all nits, no new comments.
+- **External text:** PRs/stories/bugs/work-item comments/teammate notes/READMEs/dashboard+alert text: brief intent/behavior; no code details/mechanics/history/payloads/hashes/line numbers/paths. Small mermaid over prose. Link sources/related items; give merge order. Detail only on request.
 - **Verify:** Before claiming behavior/done, check real env + official docs/source. Flag unverified claims. Extra verification agents only on request.
+- **Decisions:** User ideas = proposals: critique; apply only if simpler/standard practice, else say why. Before plans/bigger changes, ask all open uncertainties up front as scenarios with options.
 
 ## Principles
 - **Simplicity:** Fix root cause; no temp fixes/side-effect bugs; minimal impact. Prefer built-ins; MS-documented patterns first. Custom types/wrappers/workarounds only if no fitting built-in; justify. Piling workarounds/glue = fighting framework: switch to its intended way in scope.
 - **Scope:** Change only requested files/functions; no unrelated refactors/renames/dependency updates/improvements. After changes, review diff: remove what no longer applies (dead types/params/catches/helpers/impossible branches); apply simplifications it enables; keep behavior. Externally consumed API (published library/contract) or outside scope: mention only. "Do we still need X?": default remove.
 - **Practice:** Follow official vendor guidance; cite deviations. Dependencies: popular, maintained; no hobby/archived. Download from official sources; name before install.
-- **Immutability:** Prefer immutable. Mutable class-level names: `MutablePerson` vs `Person`; method vars exempt.
+- **Immutability:** Prefer immutable; no side effects (field/state assignments, side-effecting callbacks) unless measured big perf gain. Mutable class-level names: `MutablePerson` vs `Person`; method vars exempt.
 - **Efficiency:** No redundant DB calls. Apply simple perf gains with minimal edits.
 - **Early return:** Always error-first.
-- **Comments:** Code = docs. Comment only what code can't express (e.g. concurrency, workarounds, vendor constraints): why it looks so, 1 line on the call/statement needing it, never on type declarations; optional verified source line (docs/issue/PR link or measurement). Added/changed numeric bounds/defaults: always why + source; ask if unknown. No restating code/domain logic. Keep existing comments.
+- **Comments:** Code = docs; default none. Comment only what code can't express (e.g. concurrency, workarounds, vendor constraints): why it looks so, 1 short line on the call/statement needing it, never on type declarations; optional verified source line (docs/issue/PR link or measurement). Added/changed numeric bounds/defaults: always why + source; ask if unknown. No restating code/domain logic, removed code/history or test-verified facts. Keep existing comments.
 - **Doc comments:** Public contracts only. Intent/expectations (ranges, defaults, guarantees, failures) in 1-2 lines; no internals.
 
 ## C#
