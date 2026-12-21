@@ -8,12 +8,14 @@
 
 ## Principles
 - **Simplicity:** Fix root cause; no temp fixes/side-effect bugs; minimal impact. Prefer built-ins; MS-documented patterns first. Custom types/wrappers/workarounds only if no fitting built-in; justify. Piling workarounds/glue = fighting framework: switch to intended way in scope.
-- **Scope:** Change only requested files/functions; no unrelated refactors/renames/dependency updates/improvements. After changes, review diff: remove what no longer applies (dead types/params/catches/helpers/impossible branches); apply enabled simplifications; keep behavior. Externally consumed API (published library/contract) or outside scope: mention only. "Do we still need X?": default remove.
+- **Scope:** Change only requested files/functions; no unrelated refactors/renames/dependency updates/improvements. After changes, review diff: remove what no longer applies (dead types/params/catches/helpers/impossible branches); apply enabled simplifications; keep behavior. Externally consumed API (published library/contract) or outside scope: mention only. "Do we still need X?": default remove. Sweeps: apply pure dead-code removal; capability loss (public overloads/params, incl. test-only) or added allocation: list, user decides. "Fix warnings": build-blocking only; list rest.
 - **Practice:** Follow official vendor guidance; cite deviations. Dependencies: popular, maintained; no hobby/archived. Download from official sources; name before install.
-- **Immutability:** Prefer immutable; avoid side effects (field/state assignments, side-effecting callbacks) unless unavoidable or measured hot path; then isolate mutation, never expose it to consumers. Mutable class-level names: `MutablePerson` vs `Person`; method-local mutation exempt.
+- **Immutability:** Prefer immutable; avoid side effects (field/state assignments, side-effecting callbacks) unless unavoidable or measured hot path; then isolate mutation, never expose to consumers. Mutable class-level names: `MutablePerson` vs `Person`; method-local mutation exempt.
 - **Efficiency:** No redundant DB calls. Apply simple perf gains, minimal edits.
 - **Early return:** Always error-first.
-- **Comments:** Code = docs; default none. Comment only what code can't express (e.g. concurrency, workarounds, vendor constraints): why it looks so, 1 short line on call/statement needing it, never on type declarations; optional verified source line (docs/issue/PR link or measurement). Added/changed numeric bounds/defaults: always why + source; ask if unknown. No restating code/domain logic, removed code/history or test-verified facts. Keep existing comments.
+- **Client checks:** Check what client can easily decide alone (required/format/range); server-only facts (existence/uniqueness/permissions/state): no pre-check calls/mirrored rules; rely on server refusal, surface it. Server still validates all.
+- **Async:** Prefer non-blocking APIs any language; say when only sync exists.
+- **Comments:** Code = docs; default none. Comment only non-obvious code can't express (e.g. concurrency, workarounds, vendor constraints): why, 1 short line on statement needing it, never on type declarations; optional verified source link. None for numeric bounds/defaults, restated code/domain logic, removed code/history, test-verified facts or hypothetical risks. Keep existing comments.
 - **Doc comments:** Public contracts only. Intent/expectations (ranges, defaults, guarantees, failures) in 1-2 lines; no internals.
 
 ## C#
@@ -25,19 +27,22 @@
 - **Async:** Use async overloads; always pass `CancellationToken`.
 - **Declarative/lazy:** Prefer LINQ/collection expressions over loops/mutable accumulators; loops only if LINQ unreadable or proven slower. Keep `IEnumerable`/`IQueryable`/`IAsyncEnumerable` lazy; materialize once at boundary (return/repeated enumeration/DB round-trip); no unintended `ToList()`/`ToArray()`. EF: `ToListAsync` only on final query; stream `IAsyncEnumerable` for one-pass consumers.
 - **Functions:** Delegate used once: inline lambda. Local functions (prefer `static`) for reused delegates, nesting one-caller methods, or splitting large methods for readability. No `Func<>`/`Action<>` lambda variables (IDE0039); `Expression<>` variables OK.
-- **Types:** Seal when possible; minimum accessibility. Primary constructors default; explicit only for derived fields (options/factory). Interface members explicitly `public`.
+- **Types:** Seal when possible; minimum accessibility. Primary constructors default; explicit only for derived fields (options/factory). Interface members explicitly `public`. Polymorphism: interface + sealed impl, no abstract base (closed variants excepted); no interface without polymorphic consumer/test need, no `NotSupportedException` stubs. DI factory args: `sp => new T(arg, sp.GetRequiredService<X>())`, not `ActivatorUtilities`.
+- **Options:** Validate at startup (`ValidateOnStart`), abort host; clamp only runtime-supplied values.
+- **Collections in/out:** Params least-specific intentful (`IEnumerable`/`IReadOnlyList`/`IReadOnlySet`); returned DTO collections `ImmutableArray<T>`.
 - **Initializers:** Prefer object/collection initializers over separate assignments/adds. Use `new()`, `[1, 2]`, spreads `[.. items]`, dictionary `[key] = value`. Reuse nested read-only instances: `Settings = { Theme = "Dark" }`, `Cats = { new Cat { Name = "Sasha" } }`.
 - **Extensions (C# 14):** `extension(...)`, no `this` param. Group methods/properties/operators by receiver; host non-nested, non-generic static class.
-- **Nesting:** Nest type when wrapping type is sole consumer (`Person.Address`, not `PersonAddress`); reused types top-level. Default private; widen only for proven outside callers. Nested types access owner privates. Persistence/EF/serialization/API DTO/reflection types: top-level unless nesting verified safe.
+- **Nesting:** Nest type when wrapping type sole consumer (`Person.Address`, not `PersonAddress`); reused types top-level. Default private; widen only for proven outside callers. Dependencies point inward: owner uses nested types; nested types never use enclosing members (constants/helpers/privates); helper used by one nested type lives inside it; shared parts at lowest common owner. Persistence/EF/serialization/API DTO/reflection types: top-level unless nesting verified safe.
 - **DTOs:** Few fields, immutable, no identity/inheritance: `readonly record struct`. Many fields/reference identity/nullable-by-reference: `sealed record`.
-- **Closed variants:** C# 15+: prefer `union Shape(Shape.Circle, Shape.Square)` (nested cases need qualified names in header). Shared members, owned JSON contract or EF mapping: `closed record Base` with nested `sealed record Case(...) : Base`; JSON: `[JsonPolymorphic(InferClosedTypePolymorphism = true)]`. Before C# 15: same shape with `abstract record Base`. Consume via switch expression; `union`/`closed`: no discard (hides new cases); `abstract`: discard throws `InvalidOperationException`; never `_ => default`/`ArgumentOutOfRangeException`.
-- **Enums:** Serialized/persisted/contract values explicit, start 1; 0 = unset. Blank lines between members. Never renumber/delete used values; keep with `[Obsolete]`. Internal-only: implicit OK.
-- **Tests:** .NET unit methods: `WhatToTest_Condition_Expectation`.
+- **Closed variants:** C# 15+: `readonly union Shape(Shape.Circle, Shape.Square)` (nested cases need qualified names in header) or `closed record Base` with nested `sealed record Case(...) : Base`, whichever fits (closed for shared members, owned JSON contract or EF mapping); JSON: `[JsonPolymorphic(InferClosedTypePolymorphism = true)]`. Before C# 15: same shape with `abstract record Base`. Consume via switch expression; `union`/`closed`: no discard (hides new cases); `abstract`: discard throws `InvalidOperationException`; never `_ => default`/`ArgumentOutOfRangeException`.
+- **Enums:** Serialized/persisted/contract values explicit, start 1; 0 = unset. Blank lines between members. Never renumber; delete retired values, no reserved/`[Obsolete]` placeholders (persisted: migrate stored rows first). Internal-only: implicit OK.
+- **Tests:** .NET unit methods: `WhatToTest_Condition_Expectation`. Keep case only if plausible production mutation fails it.
 
 ## T-SQL
 - **Declarative:** Prefer sets/CTEs/window functions over cursors/`WHILE`/temp-table shuffling. Procedural only if set-based unreadable or proven slower; explain in PR, not comments.
 - **Style:** UPPERCASE keywords; identifiers as named. Tables plural PascalCase.
 - **Keys:** Surrogate PK `Id INT IDENTITY(1,1)`; `PRIMARY KEY CLUSTERED`. 1:1 child: owner key as PK + FK.
+- **Plain:** No query hints/`OPTION(...)`, table-variable staging or SET/isolation opt-ins unless fixing concrete failure; prefer plain index.
 - **Constraints:** Explicit names, inline in `CREATE TABLE`: `PK_<Table>`, `FK_<Child>_<Parent>`, `UQ_<Table>_<Col>`, `IX_<Table>_<Col>`, `DF_<Table>_<Col>`, `CK_<Table>_<Rule>`, `TR_<Table>_<Purpose>`. Rename constraints with table.
 - **Rename:** Prefer `sp_rename` (`N'COLUMN'`/`N'INDEX'`/`N'OBJECT'`) over drop/recreate.
 
