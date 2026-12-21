@@ -9,6 +9,16 @@ return {
       { 'mason-org/mason.nvim', dev = true, opts = {} },
     },
     opts = {
+      -- roslyn.nvim runs the Roslyn server instead of nvim-lspconfig's roslyn_ls, and conform runs stylua.
+      automatic_enable = { exclude = { 'roslyn_ls', 'stylua' } },
+    },
+  },
+  {
+    -- Installs every Mason package, language servers by their nvim-lspconfig names.
+    'WhoIsSethDaniel/mason-tool-installer.nvim',
+    event = 'VeryLazy',
+    dependencies = { 'mason-org/mason.nvim', 'mason-org/mason-lspconfig.nvim' },
+    opts = {
       ensure_installed = {
         'roslyn_ls',
         'lua_ls',
@@ -19,18 +29,11 @@ return {
         'jsonls',
         'yamlls',
         'lemminx',
+        'netcoredbg',
+        'stylua',
+        'prettier',
+        'biome',
       },
-      -- roslyn.nvim runs the Roslyn server instead of nvim-lspconfig's roslyn_ls.
-      automatic_enable = { exclude = { 'roslyn_ls' } },
-    },
-  },
-  {
-    -- Installs non-LSP tools, mason-lspconfig only handles language servers.
-    'WhoIsSethDaniel/mason-tool-installer.nvim',
-    event = 'VeryLazy',
-    dependencies = { 'mason-org/mason.nvim' },
-    opts = {
-      ensure_installed = { 'netcoredbg', 'stylua', 'prettier', 'biome' },
     },
     -- The plugin installs from a VimEnter autocmd, which has already fired when VeryLazy loads it.
     config = function(_, opts)
