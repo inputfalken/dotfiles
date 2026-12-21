@@ -3,3 +3,5 @@
 *.ps1 text eol=crlf
 *.psm1 text eol=crlf
 *.psd1 text eol=crlf
+# Patches keep Unix line endings: a patch with Windows line endings does not apply to files with Unix ones.
+*.patch text eol=lf

@@ -1,0 +1,181 @@
+diff --git a/lua/mason-core/fs.lua b/lua/mason-core/fs.lua
+index 2f620a49..4d776cd6 100644
+--- a/lua/mason-core/fs.lua
++++ b/lua/mason-core/fs.lua
+@@ -79,6 +79,7 @@ local function make_module(uv)
+             )
+         )
+         log.debug("fs: rmrf", path)
++        local display_path = path
+         if vim.fn.has "win32" == 1 then
+             -- Use extended-length path (ELP) on Windows. We have no easy way to check if the current system has
+             -- LongPathsEnabled, so we enforce extended-length paths always.
+@@ -93,16 +94,28 @@ local function make_module(uv)
+             local extended_length_prefix = [[\\?\]]
+             path = extended_length_prefix .. path:gsub("/", "\\")
+         end
++        local errors = {}
++        local function collect_error(ok, err, err_name)
++            -- Like `rm -rf`, a path that no longer exists counts as removed.
++            if not ok and err_name ~= "ENOENT" then
++                errors[#errors + 1] = err
++            end
++        end
+         M.walk(path, function(abs_path, _, type)
+             if type == "directory" then
+                 log.trace("fs: rmdir", abs_path)
+-                vim.uv.fs_rmdir(abs_path)
++                collect_error(vim.uv.fs_rmdir(abs_path))
+             else
+                 log.trace("fs: unlink", abs_path)
+-                vim.uv.fs_unlink(abs_path)
++                collect_error(vim.uv.fs_unlink(abs_path))
+             end
+         end)
+-        M.rmdir(path)
++        if #errors == 0 then
++            collect_error(vim.uv.fs_rmdir(path))
++        end
++        if #errors > 0 then
++            error(("rmrf: Could not remove directory %q. %s"):format(display_path, table.concat(errors, ", ")), 0)
++        end
+     end
+ 
+     ---@param path string
+@@ -143,7 +156,10 @@ local function make_module(uv)
+     ---@param new_path string
+     function M.rename(path, new_path)
+         log.debug("fs: rename", path, new_path)
+-        uv.fs_rename(path, new_path)
++        local ok, err = uv.fs_rename(path, new_path)
++        if not ok then
++            error(err, 0)
++        end
+     end
+ 
+     ---@param path string
+diff --git a/lua/mason-core/installer/UninstallRunner.lua b/lua/mason-core/installer/UninstallRunner.lua
+index 3429fc93..ef995749 100644
+--- a/lua/mason-core/installer/UninstallRunner.lua
++++ b/lua/mason-core/installer/UninstallRunner.lua
+@@ -5,7 +5,9 @@ local a = require "mason-core.async"
+ local compiler = require "mason-core.installer.compiler"
+ local control = require "mason-core.async.control"
+ local fs = require "mason-core.fs"
++local linker = require "mason-core.installer.linker"
+ local log = require "mason-core.log"
++local path = require "mason-core.path"
+ local registry = require "mason-registry"
+ 
+ local OneShotChannel = control.OneShotChannel
+@@ -42,12 +44,25 @@ function UninstallRunner:execute(opts, callback)
+             end
+             ---@type InstallReceipt?
+             local receipt = pkg:get_receipt(location):or_else(nil)
++
++            -- Windows refuses the move while the package's files are in use, so the installation stays intact.
++            local trash_dir = location:staging(("%s.trash"):format(pkg.name))
++            pcall(fs.sync.rmrf, trash_dir)
++            try(Result.pcall(fs.sync.mkdirp, trash_dir))
++            local trash_path = path.concat { trash_dir, tostring(vim.uv.hrtime()) }
++            try(Result.pcall(fs.sync.rename, pkg:get_install_path(location), trash_path):map_err(function(err)
++                return ("Could not move %s aside, its files may be in use: %s"):format(pkg.name, err)
++            end))
++
+             if receipt == nil then
+                 log.fmt_warn("Receipt not found when uninstalling %s", pkg)
+             else
+-                try(pkg:unlink(location))
++                try(linker.unlink(pkg, receipt, location))
++            end
++            local ok, err = pcall(fs.sync.rmrf, trash_dir)
++            if not ok then
++                log.fmt_warn("Could not remove old installation of %s, retrying on next uninstall. %s", pkg, err)
+             end
+-            fs.sync.rmrf(pkg:get_install_path(location))
+             return receipt
+         end):get_or_throw()
+     end, function(success, result)
+diff --git a/tests/mason-core/fs_spec.lua b/tests/mason-core/fs_spec.lua
+index 22a467fe..27d03f54 100644
+--- a/tests/mason-core/fs_spec.lua
++++ b/tests/mason-core/fs_spec.lua
+@@ -1,5 +1,6 @@
+ local fs = require "mason-core.fs"
+ local mason = require "mason"
++local stub = require "luassert.stub"
+ 
+ describe("fs", function()
+     before_each(function()
+@@ -19,6 +20,33 @@ describe("fs", function()
+         )
+     end)
+ 
++    it("should raise when rmrf cannot remove all entries", function()
++        local root = vim.fn.tempname()
++        mason.setup { install_root_dir = root }
++        local dir = vim.fs.joinpath(root, "dir")
++        fs.sync.mkdirp(dir)
++        fs.sync.write_file(vim.fs.joinpath(dir, "file"), "")
++        stub(vim.uv, "fs_unlink", function()
++            return nil, "EPERM: operation not permitted"
++        end)
++
++        local ok, e = pcall(fs.sync.rmrf, dir)
++
++        vim.uv.fs_unlink:revert()
++        assert.is_false(ok)
++        assert.matches("^rmrf: Could not remove directory .* EPERM: operation not permitted", e)
++        assert.is_true(fs.sync.dir_exists(dir))
++    end)
++
++    it("should not raise when rmrf target does not exist", function()
++        local root = vim.fn.tempname()
++        mason.setup { install_root_dir = root }
++
++        assert.has_no.errors(function()
++            fs.sync.rmrf(vim.fs.joinpath(root, "missing"))
++        end)
++    end)
++
+     it("should mkdirp", function()
+         local temp = vim.fn.tempname()
+         local nested = vim.fs.joinpath(temp, "nested", "directory", "here")
+diff --git a/tests/mason-core/package/package_spec.lua b/tests/mason-core/package/package_spec.lua
+index b05a2355..173fd33c 100644
+--- a/tests/mason-core/package/package_spec.lua
++++ b/tests/mason-core/package/package_spec.lua
+@@ -177,6 +177,33 @@ describe("Package ::", function()
+         end)
+     end)
+ 
++    it("should keep installation if it cannot be moved aside when uninstalling", function()
++        local fs = require "mason-core.fs"
++        local dummy = registry.get_package "dummy"
++        local uninstall_failed_handler = spy.new()
++        dummy:once("uninstall:failed", uninstall_failed_handler)
++
++        local handle = dummy:install { version = "1337" }
++
++        assert.wait(function()
++            assert.is_true(handle:is_closed())
++            assert.is_true(dummy:is_installed())
++        end)
++
++        stub(fs.sync, "rename", function()
++            error("EPERM: operation not permitted", 0)
++        end)
++        dummy:uninstall()
++
++        assert.wait(function()
++            assert
++                .spy(uninstall_failed_handler)
++                .was_called_with("Could not move dummy aside, its files may be in use: EPERM: operation not permitted")
++        end)
++        assert.is_true(dummy:is_installed())
++        assert.is_true(dummy:get_receipt():is_present())
++    end)
++
+     it("should fail to install package", function()
+         local dummy = registry.get_package "dummy"
+         stub(dummy.spec.source, "install", function()
