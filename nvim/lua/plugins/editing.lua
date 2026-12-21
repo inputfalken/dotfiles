@@ -31,6 +31,13 @@ return {
       end
       return {
         {
+          '<Leader>hc',
+          toggle(function()
+            require('gitsigns').diff()
+          end),
+          desc = 'Review changes',
+        },
+        {
           '<Leader>hd',
           toggle(function()
             require('gitsigns').diff('origin/HEAD...HEAD')
