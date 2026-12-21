@@ -38,6 +38,13 @@ return {
             end,
           },
         },
+        -- lualine's default section, with the number of plugin updates lazy.nvim found first.
+        lualine_x = {
+          { require('lazy.status').updates, cond = require('lazy.status').has_updates },
+          'encoding',
+          'fileformat',
+          'filetype',
+        },
       },
     },
   },
