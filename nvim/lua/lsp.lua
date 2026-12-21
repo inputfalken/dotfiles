@@ -145,8 +145,19 @@ vim.api.nvim_create_autocmd('LspAttach', {
     map('n', '<Leader>gm', function()
       require('telescope.builtin').lsp_document_symbols({
         symbols = {
-          'Class', 'Struct', 'Interface', 'Enum', 'EnumMember', 'Constructor', 'Method', 'Function', 'Property',
-          'Field', 'Event', 'Constant', 'Operator',
+          'Class',
+          'Struct',
+          'Interface',
+          'Enum',
+          'EnumMember',
+          'Constructor',
+          'Method',
+          'Function',
+          'Property',
+          'Field',
+          'Event',
+          'Constant',
+          'Operator',
         },
       })
     end, 'Go to member')

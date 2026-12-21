@@ -18,9 +18,12 @@ return {
           return nil
         end
         local layouts = { p = 'tabnew', o = 'split', O = 'vsplit' }
-        local layout = vim.iter(ctx.argv):map(function(arg)
-          return layouts[arg:match('^%-([poO])%d*$')]
-        end):next()
+        local layout = vim
+          .iter(ctx.argv)
+          :map(function(arg)
+            return layouts[arg:match('^%-([poO])%d*$')]
+          end)
+          :next()
         if not layout then
           local focus = ctx.stdin_buf and buffers[1] or buffers[#buffers]
           vim.api.nvim_set_current_buf(focus)
