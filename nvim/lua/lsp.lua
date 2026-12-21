@@ -55,6 +55,11 @@ vim.api.nvim_create_autocmd({ 'InsertEnter', 'InsertLeave' }, {
 })
 -- }
 
+-- Linked editing {
+-- Renaming an opening tag renames its closing tag, like Rider, e.g. lemminx in .csproj files and vtsls in JSX.
+vim.lsp.linked_editing_range.enable(true)
+-- }
+
 -- Solution errors {
 -- Compile errors across the current file's solution, like Rider's "Errors in Solution". Workspace diagnostics
 -- arrive asynchronously, so the list is refreshed while it is the current quickfix list.
