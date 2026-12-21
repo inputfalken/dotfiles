@@ -5,7 +5,8 @@ return {
     'mason-org/mason-lspconfig.nvim',
     event = 'VeryLazy',
     dependencies = {
-      { 'mason-org/mason.nvim', opts = {} },
+      -- Upstream leaves a package broken when an update hits files Windows locked for a running server.
+      { 'mason-org/mason.nvim', dev = true, opts = {} },
     },
     opts = {
       ensure_installed = {

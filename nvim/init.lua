@@ -26,5 +26,10 @@ require('lazy').setup({
   spec = { { import = 'plugins' } },
   -- No plugin needs luarocks or the remote plugin host.
   rocks = { enabled = false },
+  -- Plugins marked `dev` load from a clone next to the repository the config dir links to, e.g. a patched mason.nvim.
+  dev = {
+    path = vim.fs.dirname(vim.fs.dirname(vim.uv.fs_realpath(vim.fn.stdpath('config')))),
+    fallback = true,
+  },
   performance = { rtp = { disabled_plugins = { 'rplugin' } } },
 })
