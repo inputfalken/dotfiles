@@ -1,5 +1,12 @@
 -- Editing {
 vim.keymap.set('n', '<Leader>P', '"0P', { desc = 'Paste last yank' })
+
+-- Undo history of the buffer, like Rider's Local History. Neovim ships it as an optional package, added on use since
+-- lazy.nvim resets 'runtimepath' after this file runs.
+vim.keymap.set('n', '<Leader>u', function()
+  vim.cmd.packadd({ 'nvim.undotree', bang = true })
+  require('undotree').open()
+end, { desc = 'Undo tree' })
 -- }
 
 -- Search {

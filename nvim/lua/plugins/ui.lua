@@ -71,6 +71,7 @@ return {
       icons = {
         rules = {
           { pattern = '^paste last yank$', icon = '󰆒', color = 'yellow' }, -- <Leader>P
+          { pattern = '^undo tree$', icon = '󰕌', color = 'purple' }, -- <Leader>u
           { pattern = '^connect$', icon = '󱘖', color = 'green' }, -- <Leader>dbc
           { pattern = '^edit neovim config$', icon = '', color = 'grey' }, -- <Leader>ev
           { pattern = '^solution errors$', icon = '', color = 'red' }, -- <Leader>fd
