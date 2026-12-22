@@ -40,4 +40,4 @@ Kept out of the repository:
 
 ## Dependencies
 
-[CaskaydiaCove Nerd Font](https://www.nerdfonts.com) (Windows Terminal font; icons for the prompt, Terminal-Icons and Neovim), [oh-my-posh](https://ohmyposh.dev), [posh-git](https://github.com/dahlbyk/posh-git), [Terminal-Icons](https://github.com/devblackops/Terminal-Icons), [delta](https://github.com/dandavison/delta) (git pager) and [bat](https://github.com/sharkdp/bat) (`cat`).
+[CaskaydiaCove Nerd Font](https://www.nerdfonts.com) (Windows Terminal font; icons for the prompt, Terminal-Icons and Neovim), [oh-my-posh](https://ohmyposh.dev), [posh-git](https://github.com/dahlbyk/posh-git), [Terminal-Icons](https://github.com/devblackops/Terminal-Icons), [CompletionPredictor](https://github.com/PowerShell/CompletionPredictor) (PSReadLine predictions), [delta](https://github.com/dandavison/delta) (git pager) and [bat](https://github.com/sharkdp/bat) (`cat`).
